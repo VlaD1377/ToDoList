@@ -1,0 +1,129 @@
+@using TodoListApp.WebApp.Models.TodoListAccesses
+@using TodoListApp.WebApp.Models.Users
+@model IReadOnlyCollection<TodoListApp.WebApp.Models.TodoListAccesses.TodoListAccessModel>
+
+@{
+    ViewData["Title"] = "List Access";
+
+    var todoListId = (int)this.ViewBag.TodoListId;
+    var users = this.ViewBag.Users as IReadOnlyCollection<UserSelectionModel> ?? [];
+    var userDisplayNames = this.ViewBag.UserDisplayNames as IReadOnlyDictionary<string, string>
+        ?? new Dictionary<string, string>();
+}
+
+<div class="page-heading">
+    <div>
+        <h1 class="page-title">
+            <i class="bi bi-share me-2"></i>
+            List access
+        </h1>
+    </div>
+
+    <div class="page-heading-actions">
+        <a asp-controller="TodoList"
+           asp-action="Index"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>
+            Back to lists
+        </a>
+    </div>
+</div>
+
+<div class="app-card mb-4">
+    <div class="app-card-body">
+        <h2 class="section-title">Grant access</h2>
+
+        <form asp-action="Grant" method="post" class="row g-3">
+            <input type="hidden" name="TodoListId" value="@todoListId" />
+
+            <div class="col-md-6">
+                <label for="grantUserId" class="form-label">User</label>
+                <select id="grantUserId" name="UserId" class="form-select">
+                    @foreach (var user in users)
+                    {
+                        <option value="@user.Id">@user.DisplayName</option>
+                    }
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label for="grantRole" class="form-label">Role</label>
+                <select id="grantRole"
+                        name="Role"
+                        asp-items="Html.GetEnumSelectList<TodoListAccessRole>()"
+                        class="form-select">
+                </select>
+            </div>
+
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-person-plus me-1"></i>
+                    Grant
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="app-card">
+    <div class="app-card-body">
+        <h2 class="section-title">Current access</h2>
+
+        @if (this.Model.Count == 0)
+        {
+            <p class="text-muted mb-0">This list has not been shared with other users yet.</p>
+        }
+        else
+        {
+            <div class="list-group list-group-flush">
+                @foreach (var access in this.Model)
+                {
+                    var userName = userDisplayNames.TryGetValue(access.UserId, out var displayName)
+                        ? displayName
+                        : access.UserId;
+
+                    <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between align-items-center gap-3">
+                            <div>
+                                <strong>
+                                    <i class="bi bi-person-circle me-1"></i>
+                                    @userName
+                                </strong>
+                                <div class="text-muted small">@access.Role</div>
+                            </div>
+
+                            <div class="d-flex gap-2">
+                                <form asp-action="Update" method="post" class="d-flex gap-2">
+                                    <input type="hidden" name="TodoListId" value="@access.TodoListId" />
+                                    <input type="hidden" name="UserId" value="@access.UserId" />
+
+                                    <label for="role-@access.UserId" class="visually-hidden">Role</label>
+                                    <select id="role-@access.UserId"
+                                            name="Role"
+                                            asp-items="Html.GetEnumSelectList<TodoListAccessRole>()"
+                                            class="form-select form-select-sm">
+                                    </select>
+
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-save me-1"></i>
+                                        Update
+                                    </button>
+                                </form>
+
+                                <form asp-action="Revoke" method="post">
+                                    <input type="hidden" name="todoListId" value="@access.TodoListId" />
+                                    <input type="hidden" name="userId" value="@access.UserId" />
+
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="bi bi-x-lg me-1"></i>
+                                        Revoke
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

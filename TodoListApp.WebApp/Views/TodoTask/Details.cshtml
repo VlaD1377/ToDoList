@@ -1,0 +1,207 @@
+@using TodoListApp.WebApp.Models.Comments
+@using TodoListApp.WebApp.Models.Tags
+@using TodoListApp.WebApp.Models.TodoListAccesses
+@model TodoListApp.WebApp.Models.TodoTasks.TodoTaskModel
+
+@{
+    ViewData["Title"] = "Task Details";
+    var userDisplayNames = this.ViewBag.UserDisplayNames as IReadOnlyDictionary<string, string>
+        ?? new Dictionary<string, string>();
+    var rights = this.ViewBag.AccessRights as TodoListAccessRights ?? new TodoListAccessRights();
+    var currentUserId = this.ViewBag.CurrentUserId as string ?? string.Empty;
+    var tags = this.ViewBag.Tags as IReadOnlyCollection<TagModel> ?? [];
+    var comments = this.ViewBag.Comments as IReadOnlyCollection<CommentModel> ?? [];
+    var assigneeUserId = this.Model.AssigneeUserId ?? string.Empty;
+    var assigneeDisplayName = userDisplayNames.TryGetValue(assigneeUserId, out var assigneeName)
+        ? assigneeName
+        : assigneeUserId;
+    var statusClass = this.Model.Status switch
+    {
+        TodoListApp.WebApp.Models.TodoTasks.TodoTaskStatus.Completed => "bg-success",
+        TodoListApp.WebApp.Models.TodoTasks.TodoTaskStatus.InProgress => "bg-primary",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="page-heading">
+    <div>
+        <h1 class="page-title">
+            <i class="bi bi-card-checklist me-2"></i>
+            @this.Model.Title
+        </h1>
+    </div>
+
+    <div class="page-heading-actions">
+        @if (rights.CanManageTasks)
+        {
+            <a asp-action="Edit"
+               asp-route-todoListId="@this.Model.TodoListId"
+               asp-route-taskId="@this.Model.Id"
+               asp-route-returnPath="@($"{Context.Request.Path}{Context.Request.QueryString}")"
+               class="btn btn-primary">
+                <i class="bi bi-pencil me-1"></i>
+                Edit
+            </a>
+        }
+
+        <a asp-action="Index"
+           asp-route-todoListId="@this.Model.TodoListId"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>
+            To list
+        </a>
+    </div>
+</div>
+
+@if (this.Model.IsOverdue)
+{
+    <div class="alert alert-danger d-flex align-items-center gap-2">
+        <i class="bi bi-exclamation-triangle"></i>
+        This task is overdue.
+    </div>
+}
+
+<div class="app-card mb-4">
+    <div class="app-card-body">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="badge @statusClass">@this.Model.Status</span>
+            @if (this.Model.IsOverdue)
+            {
+                <span class="badge bg-danger">Overdue</span>
+            }
+        </div>
+
+        <dl class="row details-grid mb-0">
+            <dt class="col-sm-3">Description</dt>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(this.Model.Description) ? "No description." : this.Model.Description)</dd>
+
+            <dt class="col-sm-3">Created at</dt>
+            <dd class="col-sm-9">@this.Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
+
+            <dt class="col-sm-3">Due date</dt>
+            <dd class="col-sm-9">@(this.Model.DueDate?.ToString("yyyy-MM-dd") ?? "Not set")</dd>
+
+            <dt class="col-sm-3">Assigned to</dt>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(assigneeDisplayName) ? "Not assigned" : assigneeDisplayName)</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="app-card mb-4">
+    <div class="app-card-body">
+        <h2 class="section-title">
+            <i class="bi bi-tags me-1"></i>
+            Tags
+        </h2>
+
+        @if (tags.Count == 0)
+        {
+            <p class="text-muted mb-0">No tags have been added to this task yet.</p>
+        }
+        else
+        {
+            <div>
+                @foreach (var tag in tags)
+                {
+                    @if (rights.CanManageTasks)
+                    {
+                        <form asp-controller="Tag"
+                              asp-action="RemoveTag"
+                              asp-route-todoListId="@this.Model.TodoListId"
+                              asp-route-taskId="@this.Model.Id"
+                              asp-route-tagId="@tag.Id"
+                              method="post"
+                              class="d-inline">
+                            <span class="tag-pill">
+                                #@tag.Name
+                                <button type="submit" class="tag-remove-button" title="Remove tag">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </span>
+                        </form>
+                    }
+                    else
+                    {
+                        <span class="tag-pill">#@tag.Name</span>
+                    }
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<div class="app-card">
+    <div class="app-card-body">
+        <h2 class="section-title">
+            <i class="bi bi-chat-dots me-1"></i>
+            Comments
+        </h2>
+
+        @if (comments.Count == 0)
+        {
+            <p class="text-muted mb-0">No comments have been added to this task yet.</p>
+        }
+        else
+        {
+            <div class="list-group list-group-flush">
+                @foreach (var comment in comments)
+                {
+                    var authorUserId = comment.AuthorUserId ?? string.Empty;
+                    var authorDisplayName = userDisplayNames.TryGetValue(authorUserId, out var authorName)
+                        ? authorName
+                        : authorUserId;
+
+                    <div class="list-group-item comment-card px-0">
+                        <div class="d-flex justify-content-between gap-3">
+                            <div>
+                                <strong>
+                                    <i class="bi bi-person-circle me-1"></i>
+                                    @authorDisplayName
+                                </strong>
+                                <span class="text-muted small ms-2">
+                                    @comment.CreatedAt.ToString("yyyy-MM-dd HH:mm")
+                                </span>
+                            </div>
+
+                            @if (comment.AuthorUserId == currentUserId || rights.CanManageList)
+                            {
+                                <div class="text-nowrap">
+                                    @if (comment.AuthorUserId == currentUserId)
+                                    {
+                                        <a asp-controller="Comment"
+                                           asp-action="Edit"
+                                           asp-route-todoListId="@this.Model.TodoListId"
+                                           asp-route-taskId="@this.Model.Id"
+                                           asp-route-commentId="@comment.Id"
+                                           class="btn btn-sm btn-outline-secondary">
+                                            <i class="bi bi-pencil me-1"></i>
+                                            Edit
+                                        </a>
+                                    }
+
+                                    @if (comment.AuthorUserId == currentUserId || rights.CanManageList)
+                                    {
+                                        <form asp-controller="Comment"
+                                              asp-action="Delete"
+                                              asp-route-todoListId="@this.Model.TodoListId"
+                                              asp-route-taskId="@this.Model.Id"
+                                              asp-route-commentId="@comment.Id"
+                                              method="post"
+                                              class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <i class="bi bi-trash me-1"></i>
+                                                Delete
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        <p class="mb-0 mt-2">@comment.Text</p>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

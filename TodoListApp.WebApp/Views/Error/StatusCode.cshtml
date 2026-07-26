@@ -1,0 +1,48 @@
+@model int
+
+@{
+    ViewData["Title"] = "Error";
+
+    var title = Model switch
+    {
+        400 => "Bad request",
+        401 => "Unauthorized",
+        403 => "Access denied",
+        404 => "Not found",
+        _ => "Error"
+    };
+
+    var message = Model switch
+    {
+        400 => "The request could not be processed.",
+        401 => "Please sign in to continue.",
+        403 => "You do not have permission to access this resource.",
+        404 => "The requested page or resource was not found.",
+        _ => "An unexpected error occurred."
+    };
+
+    var icon = Model switch
+    {
+        403 => "bi-shield-lock",
+        404 => "bi-compass",
+        401 => "bi-person-lock",
+        _ => "bi-exclamation-triangle"
+    };
+}
+
+<div class="app-card text-center">
+    <div class="app-card-body py-5">
+        <div class="error-icon mb-3">
+            <i class="bi @icon"></i>
+        </div>
+
+        <h1 class="display-5 fw-bold">@Model</h1>
+        <h2>@title</h2>
+        <p class="text-muted">@message</p>
+
+        <a asp-controller="TodoList" asp-action="Index" class="btn btn-primary">
+            <i class="bi bi-arrow-left me-1"></i>
+            Back to lists
+        </a>
+    </div>
+</div>

@@ -1,0 +1,41 @@
+@model TodoListApp.WebApp.Models.TodoLists.TodoListModel
+
+@{
+    ViewData["Title"] = "Delete To-do List";
+}
+
+<div class="app-card danger-card">
+    <div class="app-card-body">
+        <div class="d-flex align-items-start gap-3 mb-3">
+            <div class="error-icon bg-danger-subtle text-danger">
+                <i class="bi bi-trash"></i>
+            </div>
+            <div>
+                <h1 class="page-title">Delete list?</h1>
+            </div>
+        </div>
+
+        <dl class="row details-grid mb-4">
+            <dt class="col-sm-3">Title</dt>
+            <dd class="col-sm-9">@Model.Title</dd>
+
+            <dt class="col-sm-3">Description</dt>
+            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Description) ? "No description." : Model.Description)</dd>
+        </dl>
+
+        <form asp-action="Delete" method="post">
+            <input type="hidden" asp-for="Id" />
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-danger">
+                    <i class="bi bi-trash me-1"></i>
+                    Delete
+                </button>
+
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,54 @@
+@model TodoListApp.WebApp.Models.Comments.CommentModel
+
+@{
+    ViewData["Title"] = "Edit Comment";
+    var todoListId = Context.Request.Query["todoListId"];
+    var taskId = Context.Request.Query["taskId"];
+}
+
+<div class="page-heading">
+    <div>
+        <h1 class="page-title">
+            <i class="bi bi-chat-square-text me-2"></i>
+            Edit comment
+        </h1>
+    </div>
+</div>
+
+<div class="app-card">
+    <div class="app-card-body">
+        <form asp-action="Edit"
+              asp-route-todoListId="@todoListId"
+              asp-route-taskId="@taskId"
+              asp-route-commentId="@Model.Id"
+              method="post">
+
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-4">
+                <label for="Text" class="form-label">Text</label>
+                <textarea asp-for="Text" class="form-control" rows="5"></textarea>
+                <span asp-validation-for="Text" class="text-danger"></span>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save me-1"></i>
+                    Save
+                </button>
+
+                <a asp-controller="TodoTask"
+                   asp-action="Details"
+                   asp-route-todoListId="@todoListId"
+                   asp-route-taskId="@taskId"
+                   class="btn btn-outline-secondary">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,173 @@
+@using TodoListApp.WebApp.Models.Comments
+@using TodoListApp.WebApp.Models.Tags
+@using TodoListApp.WebApp.Models.TodoTasks
+@using TodoListApp.WebApp.Models.Users
+@model TodoListApp.WebApp.Models.TodoTasks.TodoTaskModel
+
+@{
+    ViewData["Title"] = "Edit Task";
+    var returnPath = this.ViewBag.ReturnPath as string;
+    var users = this.ViewBag.Users as IReadOnlyCollection<UserSelectionModel> ?? [];
+    var tags = this.ViewBag.Tags as IReadOnlyCollection<TagModel> ?? [];
+    var comments = this.ViewBag.Comments as IReadOnlyCollection<CommentModel> ?? [];
+}
+
+<div class="page-heading">
+    <div>
+        <h1 class="page-title">
+            <i class="bi bi-pencil-square me-2"></i>
+            Edit task
+        </h1>
+    </div>
+</div>
+
+<form asp-action="Edit" asp-route-todoListId="@Model.TodoListId" asp-route-taskId="@Model.Id" method="post">
+    <input type="hidden" name="returnPath" value="@this.ViewBag.ReturnPath" />
+
+    <div class="app-card mb-4">
+        <div class="app-card-body">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label for="Title" class="form-label">Title</label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label for="Description" class="form-label">Description</label>
+                <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label for="DueDate" class="form-label">Due date</label>
+                    <input asp-for="DueDate" type="date" class="form-control" />
+                </div>
+
+                <div class="col-md-4">
+                    <label for="Status" class="form-label">Status</label>
+                    <select asp-for="Status" asp-items="Html.GetEnumSelectList<TodoTaskStatus>()" class="form-select">
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label for="AssigneeUserId" class="form-label">Assigned to</label>
+                    <select asp-for="AssigneeUserId" class="form-select">
+                        @foreach (var user in users)
+                        {
+                            <option value="@user.Id">@user.DisplayName</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save me-1"></i>
+                    Save
+                </button>
+
+                @if (!string.IsNullOrWhiteSpace(returnPath))
+                {
+                    <a href="@returnPath" class="btn btn-outline-secondary">Cancel</a>
+                }
+                else
+                {
+                    <a asp-action="Details"
+                       asp-route-todoListId="@Model.TodoListId"
+                       asp-route-taskId="@Model.Id"
+                       class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="app-card h-100">
+                <div class="app-card-body">
+                    <h2 class="section-title">
+                        <i class="bi bi-tags me-1"></i>
+                        Tags
+                    </h2>
+
+                    @if (tags.Count == 0)
+                    {
+                        <p class="text-muted">No tags have been added to this task yet.</p>
+                    }
+                    else
+                    {
+                        <div class="mb-3">
+                            @foreach (var tag in tags)
+                            {
+                                <span class="tag-pill">#@tag.Name</span>
+                            }
+                        </div>
+                    }
+
+                    <label for="tagName" class="form-label">Add tag</label>
+                    <div class="input-group">
+                        <input id="tagName" name="tagName" class="form-control" placeholder="Example: tag1" />
+
+                        <button type="submit"
+                                formaction="@Url.Action("AddTag", "Tag", new { todoListId = Model.TodoListId, taskId = Model.Id })"
+                                class="btn btn-outline-primary">
+                            <i class="bi bi-plus-lg me-1"></i>
+                            Add
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="app-card h-100">
+                <div class="app-card-body">
+                    <h2 class="section-title">
+                        <i class="bi bi-chat-dots me-1"></i>
+                        Comments
+                    </h2>
+
+                    @if (comments.Count == 0)
+                    {
+                        <p class="text-muted">No comments have been added to this task yet.</p>
+                    }
+                    else
+                    {
+                        <div class="list-group mb-3">
+                            @foreach (var comment in comments)
+                            {
+                                <div class="list-group-item">
+                                    <div class="small text-muted">
+                                        <i class="bi bi-chat-left-text me-1"></i>
+                                        @comment.CreatedAt.ToString("yyyy-MM-dd HH:mm")
+                                    </div>
+                                    <div>@comment.Text</div>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    <label for="text" class="form-label">Add comment</label>
+                    <div class="input-group">
+                        <input id="text" name="text" class="form-control" placeholder="Write text..." />
+
+                        <button type="submit"
+                                formaction="@Url.Action("Add", "Comment", new { todoListId = Model.TodoListId, taskId = Model.Id })"
+                                class="btn btn-outline-primary">
+                            <i class="bi bi-send me-1"></i>
+                            Add
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
